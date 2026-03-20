@@ -1,17 +1,40 @@
 # deploy.ps1
-# Script to deploy the SafePath application to Google Cloud Run
+# One-command Cloud Run deployment for SafePath
+# Usage: .\deploy.ps1 -ProjectId your-gcp-project-id
+param(
+  [Parameter(Mandatory=$true)]
+  [string]$ProjectId,
+  [string]$Region = "us-central1",
+  [string]$ServiceName = "safepath"
+)
 
-$PROJECT_ID = "YOUR_PROJECT_ID_HERE"  # Replace with actual Hackathon Project ID
-$SERVICE_NAME = "safepath"
-$REGION = "us-central1"
+Write-Host "🚀 Deploying $ServiceName to Google Cloud Run..." -ForegroundColor Cyan
+Write-Host "   Project:  $ProjectId" -ForegroundColor Gray
+Write-Host "   Region:   $Region" -ForegroundColor Gray
+Write-Host ""
 
-Write-Host "Deploying $SERVICE_NAME to Google Cloud Run..." -ForegroundColor Cyan
+# Set the active project
+gcloud config set project $ProjectId
 
-gcloud run deploy $SERVICE_NAME `
+# Deploy from source using Cloud Buildpacks (no Docker needed!)
+gcloud run deploy $ServiceName `
   --source . `
-  --project $PROJECT_ID `
-  --region $REGION `
+  --project $ProjectId `
+  --region $Region `
   --allow-unauthenticated `
-  --set-env-vars NODE_ENV=production
+  --set-env-vars "NODE_ENV=production,GEMINI_API_KEY=$env:GEMINI_API_KEY" `
+  --memory 512Mi `
+  --cpu 1 `
+  --min-instances 0 `
+  --max-instances 5 `
+  --port 3000
 
-Write-Host "Deployment complete!" -ForegroundColor Green
+if ($LASTEXITCODE -eq 0) {
+  Write-Host ""
+  Write-Host "✅ Deployment successful!" -ForegroundColor Green
+  Write-Host "   Get your service URL with: gcloud run services describe $ServiceName --region $Region --format='value(status.url)'" -ForegroundColor Cyan
+} else {
+  Write-Host ""
+  Write-Host "❌ Deployment failed. Check the output above." -ForegroundColor Red
+  exit 1
+}
