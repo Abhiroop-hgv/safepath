@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0a0a0a;
-  --color-foreground: #fafafa;
+  --color-background: #000000;
+  --color-foreground: #ffffff;
+  --color-muted: #8E8E93;
+  --color-danger: #FF3B30;
+  --color-trust: #0A84FF;
+  --color-safe: #30D158;
   --font-sans: 'Inter', system-ui, sans-serif;
 }
 
 :root {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
+  --background: #000000;
+  --foreground: #ffffff;
 }
 
 * {
@@ -23,6 +27,37 @@ body {
   overflow-x: hidden;
   background-color: var(--background);
   color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent; /* Remove tap highlight for cleaner PWA action */
+}
+
+/* Custom Animations for Emergency UI */
+@keyframes sonar-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+  }
+  70% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 40px rgba(255, 59, 48, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0);
+  }
+}
+
+.animate-sonar {
+  animation: sonar-pulse 2s infinite;
+}
+
+@keyframes listen-waveform {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.4); }
+}
+
+.animate-waveform {
+  animation: listen-waveform 1s ease-in-out infinite;
 }
 
 /* High contrast mode support */

@@ -38,23 +38,47 @@ const emergencySchema: Schema = {
 };
 
 /**
- * Parses unstructured input (audio transcript, text) and converts it to a structured EmergencyState payload.
+ * Parses unstructured input (audio transcript, text, or image) and converts it to a structured EmergencyState payload.
  * @param input The raw chaotic text or audio transcription
+ * @param imageBase64 Optional base64 encoded image for multimodal analysis
  * @returns The structured JSON representing the emergency
  */
-export async function parseEmergencyIntent(input: string): Promise<Partial<EmergencyState>> {
+export async function parseEmergencyIntent(input: string, imageBase64?: string): Promise<Partial<EmergencyState>> {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("Missing GEMINI_API_KEY in environment");
   }
 
   const prompt = `
     You are an expert 911 dispatcher AI. Your job is to listen to chaotic or panicked human input and instantly output a structured JSON response.
-    Input: "${input}"
-    Analyze the situation and provide the structured triage JSON. Make sure guidanceSteps have unique string IDs.
+    Input Analysis context: "${input || "User uploaded an image of their emergency."}"
+    If an image is provided, analyze the visual scene (e.g., injuries, fire, danger) and provide the structured triage JSON. Make sure guidanceSteps have unique string IDs.
   `;
 
+  const parts: any[] = [{ text: prompt }];
+
+  if (imageBase64) {
+    // Determine mime type from base64 string prefix or default to jpeg
+    let mimeType = "image/jpeg";
+    let base64Data = imageBase64;
+    
+    if (imageBase64.includes("data:image")) {
+      const match = imageBase64.match(/^data:(image\/[a-zA-Z+]+);base64,(.*)$/);
+      if (match) {
+        mimeType = match[1];
+        base64Data = match[2];
+      }
+    }
+
+    parts.push({
+      inlineData: {
+        data: base64Data,
+        mimeType: mimeType,
+      },
+    });
+  }
+
   const result = await model.generateContent({
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: [{ role: "user", parts }],
     generationConfig: {
       temperature: 0.1,
       responseMimeType: "application/json",
@@ -69,7 +93,7 @@ export async function parseEmergencyIntent(input: string): Promise<Partial<Emerg
     id: crypto.randomUUID(),
     timestamp: new Date(),
     isActive: true,
-    transcriptionLog: [input],
+    transcriptionLog: [input || "Image Uploaded"],
     ...parsed,
   };
 }
